@@ -8,6 +8,7 @@ Design decision: Classify queries early to route appropriately.
 
 from enum import Enum
 from typing import Optional
+
 from pydantic import BaseModel, Field
 
 

@@ -12,12 +12,10 @@ Why separate:
 4. Can have multiple formatters (API, CLI, UI)
 """
 
-import time
-from typing import Optional
 from loguru import logger
 
-from ..schemas.state import GraphState
 from ..schemas.response import FinalResponse, RefusalReason
+from ..schemas.state import GraphState
 from ..utils.config import get_settings
 
 

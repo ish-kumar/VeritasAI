@@ -16,15 +16,15 @@ Design philosophy: Red Team thinking
 """
 
 from pathlib import Path
+
 from loguru import logger
 
-from ..schemas.state import GraphState
-from ..schemas.counter import CounterArgument
 from ..schemas.answer import Answer
-from ..schemas.retrieval import RetrievalResult
+from ..schemas.counter import CounterArgument
 from ..schemas.query import Query
+from ..schemas.retrieval import RetrievalResult
+from ..schemas.state import GraphState
 from ..utils.llm_client import get_llm_client
-
 
 # Load prompt templates
 PROMPTS_DIR = Path(__file__).parent / "prompts"

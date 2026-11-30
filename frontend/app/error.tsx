@@ -32,7 +32,7 @@ export default function Error({
             Something went wrong
           </h1>
           <p className="text-xl text-secondary max-w-md mx-auto mb-4">
-            We encountered an unexpected error. This has been logged and we'll look into it.
+            We encountered an unexpected error. This has been logged and we&apos;ll look into it.
           </p>
           
           {/* Error Details (only in development) */}

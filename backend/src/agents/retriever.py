@@ -11,10 +11,10 @@ Uses the configured vector store backend (loaded at startup).
 """
 
 from loguru import logger
-from ..schemas.state import GraphState
-from ..schemas.retrieval import RetrievalResult, RetrievedClause
-from ..utils.config import get_settings
 
+from ..schemas.retrieval import RetrievalResult, RetrievedClause
+from ..schemas.state import GraphState
+from ..utils.config import get_settings
 
 # Global vector store instance (loaded at startup)
 # This is set by initialize_vector_store() in main.py

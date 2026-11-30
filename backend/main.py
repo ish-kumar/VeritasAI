@@ -11,29 +11,24 @@ Usage:
     uvicorn main:app --reload --port 8000
 """
 
-import sys
 import asyncio
 from pathlib import Path
 
-# Add src to path
-src_path = Path(__file__).parent / "src"
-sys.path.insert(0, str(src_path))
-
-from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from loguru import logger
+
+from src.agents.retriever import initialize_vector_store
 
 # Import API factory
 from src.api.main import create_app
+from src.api.routes import documents, query, stats
+from src.db import ensure_index_meta
+from src.graph.state_machine import get_compiled_graph
 
 # Import pipeline and routes
 from src.ingestion.pipeline import IngestionPipeline
-from src.agents.retriever import initialize_vector_store
-from src.graph.state_machine import get_compiled_graph
-from src.api.routes import documents, query, stats
 from src.retrieval.pgvector_store import PGVectorStore
-from src.utils.config import get_settings
-from src.utils.supabase_client import validate_supabase_ready
-
+from src.utils.config import get_settings, validate_runtime_env
 
 # Initialize application
 logger.info("Initializing Legal RAG API...")
@@ -67,13 +62,13 @@ async def ensure_runtime_initialized() -> None:
         settings = get_settings()
 
         if settings.vector_store_type == "pgvector":
-            logger.info("Using pgvector mode (Supabase)")
-            validate_supabase_ready()
+            logger.info("Using pgvector mode")
             pipeline = IngestionPipeline(
                 lazy_embedder=True,
                 create_vector_store=False,
             )
-            pg_store = PGVectorStore.from_settings()
+            ensure_index_meta(pipeline.embedder.identity, pipeline.embedder.embedding_dim)
+            pg_store = PGVectorStore()
             initialize_vector_store(pg_store, pipeline.embedder)
             logger.success("pgvector retrieval initialized")
         else:
@@ -109,7 +104,7 @@ async def warmup():
     await ensure_runtime_initialized()
     # Force embedding model to load now (not on first upload)
     try:
-        pipeline.embedder._ensure_model_loaded()
+        await run_in_threadpool(pipeline.embedder._ensure_model_loaded)
         logger.success("Warmup complete — embedder ready")
         return {"status": "ready", "embedder": pipeline.embedder.model_name}
     except Exception as e:
@@ -131,6 +126,7 @@ async def startup_event():
     logger.info("=" * 80)
     logger.info("LEGAL RAG API STARTUP")
     logger.info("=" * 80)
+    validate_runtime_env(get_settings())
     logger.success("API booted. Runtime components will initialize on first request.")
     logger.info("=" * 80)
 

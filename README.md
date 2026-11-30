@@ -15,7 +15,7 @@ This repository is currently optimized for a portfolio/demo workflow, while keep
 | Primary Model Provider | Groq (configurable to OpenAI/Anthropic) |
 | Backend | Python 3.11, FastAPI, LangGraph, LangChain |
 | Frontend | Next.js 14 (App Router), Tailwind CSS |
-| Retrieval | FAISS + sentence-transformers embeddings |
+| Retrieval | FAISS or pgvector, local FastEmbed `bge-small-en-v1.5` embeddings (OpenAI optional) |
 
 ## System Architecture
 
@@ -107,17 +107,12 @@ The backend mounts these route groups:
 ```bash
 cd "LegalAI RAG"
 source legalRAG/bin/activate
-pip install -r backend/requirements.txt
+cd backend
+pip install --require-hashes -r requirements.txt
+cp .env.example .env   # then add GROQ_API_KEY
 ```
 
-Create `backend/.env` (example values):
-
-```env
-GROQ_API_KEY=your_key_here
-LLM_PROVIDER=groq
-LLM_MODEL=llama-3.1-8b-instant
-LLM_TEMPERATURE=0.0
-```
+The default LLM is Groq `openai/gpt-oss-20b` (`LLM_PROVIDER` / `LLM_MODEL`). Embeddings run locally (FastEmbed, `BAAI/bge-small-en-v1.5`); the first use downloads about 67 MB into `EMBEDDING_CACHE_DIR`. For `VECTOR_STORE_TYPE=pgvector`, set `DATABASE_URL` and run `python -m scripts.migrate`. Load the sample corpus with `python -m scripts.reingest`.
 
 Start backend:
 
@@ -174,9 +169,11 @@ Deployment order:
 
 ## Known Limitations (Current Scope)
 
+- **Do not expose this build publicly yet:** there is no authentication, upload hardening or rate limiting, and some failures are reported as success. These are milestone M1 in `docs/ROADMAP.md`.
+- The deployment section above predates the current milestones and has not been re-verified.
 - Designed for portfolio/demo usage, not hardened for regulated production environments.
 - Current API CORS defaults are local-development oriented.
-- Vector index persistence is file-based FAISS for simplicity.
+- Vector storage is file-based FAISS or Postgres with pgvector.
 - Model outputs are constrained/validated, but LLM variability still applies.
 
 ## Disclaimer

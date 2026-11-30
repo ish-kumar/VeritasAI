@@ -12,7 +12,8 @@ Common mistake to avoid:
 ✅ Chunk boundaries = clause boundaries
 """
 
-from typing import List, Optional
+from typing import List
+
 from pydantic import BaseModel, Field
 
 

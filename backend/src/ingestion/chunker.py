@@ -16,12 +16,12 @@ Chunking strategy:
 4. Generate unique, stable IDs
 """
 
-from typing import List, Optional
-from pydantic import BaseModel, Field
-import re
 import hashlib
+import re
+from typing import Callable, List, Optional
 
 from loguru import logger
+from pydantic import BaseModel, Field
 
 
 class DocumentChunk(BaseModel):
@@ -102,6 +102,7 @@ class LegalChunker:
         chunk_size: int = 500,
         chunk_overlap: int = 50,
         min_chunk_size: int = 100,
+        fits: Optional[Callable[[str], bool]] = None,
     ):
         """
         Initialize the chunker.
@@ -121,6 +122,7 @@ class LegalChunker:
         - Some are 1000+ tokens (long definitions)
         - We adapt to the content
         """
+        self.fits = fits  # embedding model's real input limit; chunk_size is only an estimate
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         self.min_chunk_size = min_chunk_size
@@ -190,12 +192,33 @@ class LegalChunker:
             all_chunks.extend(section_chunks)
             char_offset += len(section_text)
         
+        if self.fits:
+            all_chunks = [piece for chunk in all_chunks for piece in self._split_oversized(chunk)]
+
         logger.success(
             f"Created {len(all_chunks)} chunks from {len(sections)} sections"
         )
         
         return all_chunks
     
+    def _split_oversized(self, chunk: DocumentChunk) -> List[DocumentChunk]:
+        """Halve at whitespace until every piece fits the embedding model; no text is dropped."""
+        if self.fits(chunk.text) or len(chunk.text) < 2:
+            return [chunk]
+        text, mid = chunk.text, len(chunk.text) // 2
+        cut = max(text.rfind(" ", 0, mid), text.rfind("\n", 0, mid))
+        cut = cut if cut > 0 else mid
+        pieces = []
+        for offset, part in ((0, text[:cut]), (cut, text[cut:])):
+            stripped = part.strip()
+            if stripped:
+                start = chunk.start_char + offset + (len(part) - len(part.lstrip()))
+                piece = self._create_chunk(
+                    stripped, chunk.document_id, chunk.section, start, start + len(stripped), chunk.metadata
+                )
+                pieces.extend(self._split_oversized(piece))
+        return pieces
+
     def _detect_sections(self, text: str) -> List[tuple[str, str]]:
         """
         Detect sections in the document.

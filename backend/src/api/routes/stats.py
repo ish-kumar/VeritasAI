@@ -7,8 +7,9 @@ Routes:
 
 from fastapi import APIRouter, HTTPException
 from loguru import logger
+
+from ...db import list_documents_with_chunk_counts
 from ...utils.config import get_settings
-from ...utils.supabase_client import list_documents_with_chunk_counts
 
 router = APIRouter()
 

@@ -13,13 +13,13 @@ Design decisions:
 - Clean up extracted text
 """
 
-from pathlib import Path
-from typing import Optional, Dict, Any
-from enum import Enum
 import re
+from enum import Enum
+from pathlib import Path
+from typing import Any, Dict
 
-from pydantic import BaseModel, Field
 from loguru import logger
+from pydantic import BaseModel, Field
 
 # Document parsing libraries
 try:

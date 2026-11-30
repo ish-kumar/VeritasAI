@@ -20,27 +20,16 @@ Design decisions:
 - LLM reasoning check: Verify reasoning faithfulness (optional for cost)
 """
 
-from typing import Dict, List
 from difflib import SequenceMatcher
+from typing import Dict, List
+
 from loguru import logger
 
-# Handle both relative and absolute imports
-try:
-    # Try relative imports (when used as package)
-    from ..schemas.state import GraphState
-    from ..schemas.verification import VerificationResult, CitationValidation
-    from ..schemas.answer import Answer, Citation
-    from ..schemas.retrieval import RetrievedClause
-    from ..utils.llm_client import LLMClient
-    from ..utils.config import Settings
-except ImportError:
-    # Fall back to absolute imports (when used in tests)
-    from schemas.state import GraphState
-    from schemas.verification import VerificationResult, CitationValidation
-    from schemas.answer import Answer, Citation
-    from schemas.retrieval import RetrievedClause
-    from utils.llm_client import LLMClient
-    from utils.config import Settings
+from ..schemas.answer import Answer, Citation
+from ..schemas.retrieval import RetrievedClause
+from ..schemas.state import GraphState
+from ..schemas.verification import CitationValidation, VerificationResult
+from ..utils.llm_client import LLMClient
 
 
 class CitationVerifier:
@@ -253,10 +242,15 @@ class CitationVerifier:
             (found: bool, similarity_score: float)
         """
         # Normalize both texts for comparison
-        quoted_normalized = self._normalize_text(quoted_text)
+        # Models often wrap a verbatim quote in quotation marks (the prompt shows clauses that way);
+        # strip only the enclosing marks, never anything inside the quote.
+        quoted_normalized = self._normalize_text(quoted_text.strip().strip('"\u201c\u201d'))
         clause_normalized = self._normalize_text(clause_text)
         
         # Method 1: Exact substring match (fastest)
+        if not quoted_normalized:
+            return False, 0.0  # an empty quote is "in" every clause; it supports nothing
+
         if quoted_normalized in clause_normalized:
             return True, 1.0
         

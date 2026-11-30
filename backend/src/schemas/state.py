@@ -18,16 +18,15 @@ Common mistake to avoid:
 ✅ Create new objects, add to state
 """
 
-from typing import TypedDict, Optional, List
-from typing_extensions import Annotated
+from typing import Optional, TypedDict
 
-from .query import Query
-from .retrieval import RetrievalResult
 from .answer import Answer
 from .counter import CounterArgument
-from .verification import VerificationResult
-from .scoring import ConfidenceScore, RiskAssessment
+from .query import Query
 from .response import FinalResponse
+from .retrieval import RetrievalResult
+from .scoring import ConfidenceScore, RiskAssessment
+from .verification import VerificationResult
 
 
 class GraphState(TypedDict, total=False):

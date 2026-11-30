@@ -76,6 +76,33 @@ interface CommandSuggestion {
     prefix: string;
 }
 
+const commandSuggestions: CommandSuggestion[] = [
+    { 
+        icon: <Scale className="w-4 h-4" />, 
+        label: "Specify Jurisdiction", 
+        description: "Filter by legal jurisdiction", 
+        prefix: "/jurisdiction" 
+    },
+    { 
+        icon: <FileText className="w-4 h-4" />, 
+        label: "Cite Sources", 
+        description: "Require citation verification", 
+        prefix: "/cite" 
+    },
+    { 
+        icon: <Shield className="w-4 h-4" />, 
+        label: "Risk Assessment", 
+        description: "Focus on risk factors", 
+        prefix: "/risk" 
+    },
+    { 
+        icon: <AlertTriangle className="w-4 h-4" />, 
+        label: "Counter-Arguments", 
+        description: "Show adversarial analysis", 
+        prefix: "/counter" 
+    },
+];
+
 interface TextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   containerClassName?: string;
@@ -151,32 +178,6 @@ export function LegalQueryInput({
     const commandPaletteRef = useRef<HTMLDivElement>(null);
 
     // Legal-specific command suggestions (not generic AI chat)
-    const commandSuggestions: CommandSuggestion[] = [
-        { 
-            icon: <Scale className="w-4 h-4" />, 
-            label: "Specify Jurisdiction", 
-            description: "Filter by legal jurisdiction", 
-            prefix: "/jurisdiction" 
-        },
-        { 
-            icon: <FileText className="w-4 h-4" />, 
-            label: "Cite Sources", 
-            description: "Require citation verification", 
-            prefix: "/cite" 
-        },
-        { 
-            icon: <Shield className="w-4 h-4" />, 
-            label: "Risk Assessment", 
-            description: "Focus on risk factors", 
-            prefix: "/risk" 
-        },
-        { 
-            icon: <AlertTriangle className="w-4 h-4" />, 
-            label: "Counter-Arguments", 
-            description: "Show adversarial analysis", 
-            prefix: "/counter" 
-        },
-    ];
 
     useEffect(() => {
         if (value.startsWith('/') && !value.includes(' ')) {

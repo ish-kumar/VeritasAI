@@ -7,7 +7,7 @@ Components:
 - Re-ranking (optional)
 """
 
-from .vector_store import FAISSVectorStore
 from .pgvector_store import PGVectorStore
+from .vector_store import FAISSVectorStore
 
 __all__ = ["FAISSVectorStore", "PGVectorStore"]
