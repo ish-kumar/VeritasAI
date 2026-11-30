@@ -16,16 +16,15 @@ Design decisions:
 - Detailed logging (observability)
 """
 
-import os
 from pathlib import Path
+
 from loguru import logger
 
-from ..schemas.state import GraphState
-from ..schemas.answer import Answer, Citation
-from ..schemas.retrieval import RetrievalResult
+from ..schemas.answer import Answer
 from ..schemas.query import Query
+from ..schemas.retrieval import RetrievalResult
+from ..schemas.state import GraphState
 from ..utils.llm_client import get_llm_client
-
 
 # Load prompt templates
 PROMPTS_DIR = Path(__file__).parent / "prompts"

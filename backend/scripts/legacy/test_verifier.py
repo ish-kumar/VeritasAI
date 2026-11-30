@@ -16,18 +16,15 @@ Learning goals:
 import sys
 from pathlib import Path
 
-# Add backend/src to path
-backend_src = Path(__file__).parent / "src"
-sys.path.insert(0, str(backend_src))
 
 from loguru import logger
 
 # Import schemas first
-from schemas.answer import Answer, Citation
-from schemas.retrieval import RetrievedClause
+from src.schemas.answer import Answer, Citation
+from src.schemas.retrieval import RetrievedClause
 
 # Import verifier directly to avoid relative import issues
-from agents.verifier import CitationVerifier
+from src.agents.verifier import CitationVerifier
 
 
 def test_valid_citations():

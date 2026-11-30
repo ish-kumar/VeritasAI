@@ -26,11 +26,11 @@ Common mistakes to avoid:
 """
 
 from typing import Literal
-from langgraph.graph import StateGraph, END
+
+from langgraph.graph import END, StateGraph
 from loguru import logger
 
 from ..schemas.state import GraphState
-from ..utils.config import get_settings
 
 
 def create_legal_rag_graph() -> StateGraph:
@@ -76,12 +76,12 @@ def create_legal_rag_graph() -> StateGraph:
     """
     
     # Import node functions (we'll implement these next)
-    from ..agents.classifier import classify_query_node
-    from ..agents.retriever import retrieve_clauses_node
     from ..agents.answer import generate_answer_node
+    from ..agents.classifier import classify_query_node
     from ..agents.counter import generate_counter_node
-    from ..agents.verifier import verify_citations_node
+    from ..agents.retriever import retrieve_clauses_node
     from ..agents.scorer import score_confidence_node
+    from ..agents.verifier import verify_citations_node
     from .decision_gate import decision_gate_node
     from .formatters import format_answer_node, format_refusal_node
     
@@ -206,6 +206,7 @@ async def run_legal_rag_query(query_text: str, jurisdiction: str = None, context
     - Return error in final_response if needed
     """
     import uuid
+
     from ..schemas.query import Query
     
     # Generate unique query ID

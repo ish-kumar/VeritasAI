@@ -14,13 +14,15 @@ Usage:
 """
 
 from pathlib import Path
-from typing import Optional, List
+from typing import List, Optional
+
 from loguru import logger
 
-from .document_parser import DocumentParser
-from .chunker import LegalChunker, DocumentChunk
-from .embedder import EmbeddingGenerator
+from ..index_meta import check_index_compatible
 from ..retrieval.vector_store import FAISSVectorStore
+from .chunker import DocumentChunk, LegalChunker
+from .document_parser import DocumentParser
+from .embedder import EmbeddingGenerator
 
 
 class IngestionPipeline:
@@ -42,7 +44,7 @@ class IngestionPipeline:
     
     def __init__(
         self,
-        embedding_model: str = "all-MiniLM-L6-v2",
+        embedding_model: Optional[str] = None,
         chunk_size: int = 500,
         chunk_overlap: int = 50,
         vector_store: Optional[FAISSVectorStore] = None,
@@ -53,7 +55,7 @@ class IngestionPipeline:
         Initialize the ingestion pipeline.
         
         Args:
-            embedding_model: Sentence-transformers model name
+            embedding_model: Embedding model name (defaults to settings.embedding_model)
             chunk_size: Target chunk size in tokens
             chunk_overlap: Overlap between chunks
             vector_store: Optional existing vector store (or create new)
@@ -64,7 +66,8 @@ class IngestionPipeline:
         self.parser = DocumentParser()
         self.chunker = LegalChunker(
             chunk_size=chunk_size,
-            chunk_overlap=chunk_overlap
+            chunk_overlap=chunk_overlap,
+            fits=lambda text: self.embedder.fits(text),
         )
         self.embedder = EmbeddingGenerator(
             model_name=embedding_model,
@@ -76,8 +79,10 @@ class IngestionPipeline:
         if not create_vector_store:
             self.vector_store = vector_store
         elif vector_store is None:
-            embedding_dim = self.embedder.get_embedding_dimension()
-            self.vector_store = FAISSVectorStore(embedding_dim=embedding_dim)
+            self.vector_store = FAISSVectorStore(
+                embedding_dim=self.embedder.get_embedding_dimension(),
+                embedding_model=self.embedder.identity,
+            )
         else:
             self.vector_store = vector_store
         
@@ -259,7 +264,7 @@ class IngestionPipeline:
     def load_index(
         cls,
         directory: str | Path,
-        embedding_model: str = "all-MiniLM-L6-v2"
+        embedding_model: Optional[str] = None,
     ) -> "IngestionPipeline":
         """
         Load an existing index from disk.
@@ -273,13 +278,13 @@ class IngestionPipeline:
         """
         logger.info(f"Loading index from {directory}")
         
-        # Load vector store
         vector_store = FAISSVectorStore.load(directory)
-        
-        # Create pipeline with loaded store
-        pipeline = cls(
-            embedding_model=embedding_model,
-            vector_store=vector_store
+        pipeline = cls(embedding_model=embedding_model, vector_store=vector_store, lazy_embedder=True)
+        check_index_compatible(
+            stored=vector_store.meta,
+            model=pipeline.embedder.identity,
+            dim=pipeline.embedder.embedding_dim,
+            where=f"FAISS index at {directory}",
         )
         
         logger.success(f"Loaded pipeline with {vector_store.index.ntotal} chunks")

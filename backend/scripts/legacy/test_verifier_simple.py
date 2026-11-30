@@ -8,29 +8,26 @@ without loading the full application context.
 import sys
 from pathlib import Path
 
-# Add backend/src to path
-backend_src = Path(__file__).parent / "src"
-sys.path.insert(0, str(backend_src))
 
 print("Testing imports...")
 
 # Test basic imports
 try:
-    from schemas.answer import Answer, Citation
+    from src.schemas.answer import Answer, Citation
     print("✅ Imported Answer and Citation schemas")
 except Exception as e:
     print(f"❌ Failed to import Answer/Citation: {e}")
     sys.exit(1)
 
 try:
-    from schemas.retrieval import RetrievedClause
+    from src.schemas.retrieval import RetrievedClause
     print("✅ Imported RetrievedClause schema")
 except Exception as e:
     print(f"❌ Failed to import RetrievedClause: {e}")
     sys.exit(1)
 
 try:
-    from agents.verifier import CitationVerifier
+    from src.agents.verifier import CitationVerifier
     print("✅ Imported CitationVerifier")
 except Exception as e:
     print(f"❌ Failed to import CitationVerifier: {e}")

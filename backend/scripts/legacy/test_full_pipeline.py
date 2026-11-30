@@ -18,13 +18,7 @@ import asyncio
 import os
 from pathlib import Path
 
-# Set up Python path for imports
-# We need to add the backend directory so 'src' is recognized as a package
-backend_dir = Path(__file__).parent
-sys.path.insert(0, str(backend_dir))
 
-# Also set PYTHONPATH environment variable for subprocess imports
-os.environ['PYTHONPATH'] = str(backend_dir)
 
 from loguru import logger
 

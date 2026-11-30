@@ -14,11 +14,12 @@ Architecture:
 - Search: K-nearest neighbors by cosine similarity
 """
 
-from typing import List, Optional, Dict, Any
-from pathlib import Path
 import pickle
-import numpy as np
+import threading
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
+import numpy as np
 from loguru import logger
 
 try:
@@ -28,6 +29,7 @@ except ImportError:
     FAISS_AVAILABLE = False
     logger.warning("faiss-cpu not installed")
 
+from ..index_meta import read_meta_file, write_meta_file
 from ..ingestion.chunker import DocumentChunk
 
 
@@ -57,7 +59,7 @@ class FAISSVectorStore:
     - Use IndexHNSW for >100K chunks
     """
     
-    def __init__(self, embedding_dim: int, index_type: str = "flat"):
+    def __init__(self, embedding_dim: int, index_type: str = "flat", embedding_model: Optional[str] = None):
         """
         Initialize FAISS vector store.
         
@@ -78,6 +80,9 @@ class FAISSVectorStore:
             )
         
         self.embedding_dim = embedding_dim
+        self.embedding_model = embedding_model
+        self._lock = threading.Lock()  # keeps index rows and self.chunks consistent across threads
+        self.meta: Optional[Dict[str, Any]] = None  # set by load(); None = legacy index without metadata
         self.index_type = index_type
         
         # Create FAISS index
@@ -136,10 +141,9 @@ class FAISSVectorStore:
         faiss.normalize_L2(embeddings)
         
         # Add to index
-        self.index.add(embeddings)
-        
-        # Add to chunks list
-        self.chunks.extend(chunks)
+        with self._lock:
+            self.index.add(embeddings)
+            self.chunks.extend(chunks)
         
         logger.info(
             f"Added {len(chunks)} chunks to index. "
@@ -192,26 +196,27 @@ class FAISSVectorStore:
         fetch_k = top_k * 3 if filters else top_k
         fetch_k = min(fetch_k, self.index.ntotal)  # Don't fetch more than we have
         
-        similarities, indices = self.index.search(query_embedding, fetch_k)
+        with self._lock:
+            similarities, indices = self.index.search(query_embedding, fetch_k)
         
-        # Convert to list of (chunk, score) tuples
-        results = []
-        for idx, similarity in zip(indices[0], similarities[0]):
-            if idx < 0 or idx >= len(self.chunks):
-                # FAISS returns -1 for empty slots
-                continue
+            # Convert to list of (chunk, score) tuples
+            results = []
+            for idx, similarity in zip(indices[0], similarities[0]):
+                if idx < 0 or idx >= len(self.chunks):
+                    # FAISS returns -1 for empty slots
+                    continue
             
-            chunk = self.chunks[idx]
+                chunk = self.chunks[idx]
             
-            # Apply filters if provided
-            if filters and not self._matches_filters(chunk, filters):
-                continue
+                # Apply filters if provided
+                if filters and not self._matches_filters(chunk, filters):
+                    continue
             
-            results.append((chunk, float(similarity)))
+                results.append((chunk, float(similarity)))
             
-            # Stop once we have enough results
-            if len(results) >= top_k:
-                break
+                # Stop once we have enough results
+                if len(results) >= top_k:
+                    break
         
         logger.info(
             f"Found {len(results)} results "
@@ -276,6 +281,8 @@ class FAISSVectorStore:
         chunks_path = directory / "chunks.pkl"
         with open(chunks_path, 'wb') as f:
             pickle.dump(self.chunks, f)
+
+        write_meta_file(directory, model=self.embedding_model, dim=self.embedding_dim, ntotal=self.index.ntotal)
         
         logger.success(
             f"Saved index ({self.index.ntotal} vectors) to {directory}"
@@ -324,6 +331,9 @@ class FAISSVectorStore:
         )
         instance.index = index
         instance.chunks = chunks
+        instance.meta = read_meta_file(directory)
+        if instance.meta:
+            instance.embedding_model = instance.meta.get("embedding_model")
         
         logger.success(
             f"Loaded index ({index.ntotal} vectors) from {directory}"

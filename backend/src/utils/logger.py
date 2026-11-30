@@ -15,7 +15,9 @@ Production logging requirements:
 """
 
 import sys
+
 from loguru import logger
+
 from .config import get_settings
 
 

@@ -20,17 +20,14 @@ Learning goals:
 import sys
 from pathlib import Path
 
-# Add backend/src to path
-backend_src = Path(__file__).parent / "src"
-sys.path.insert(0, str(backend_src))
 
 from loguru import logger
 
-from schemas.answer import Answer, Citation
-from schemas.counter import CounterArgument
-from schemas.verification import VerificationResult, CitationValidation
-from schemas.retrieval import RetrievalResult, RetrievedClause
-from agents.scorer import ConfidenceRiskScorer
+from src.schemas.answer import Answer, Citation
+from src.schemas.counter import CounterArgument
+from src.schemas.verification import VerificationResult, CitationValidation
+from src.schemas.retrieval import RetrievalResult, RetrievedClause
+from src.agents.scorer import ConfidenceRiskScorer
 
 
 def create_perfect_scenario():

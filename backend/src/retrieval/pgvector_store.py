@@ -5,13 +5,12 @@ pgvector retrieval backend for Supabase Postgres.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-import psycopg2
-from psycopg2.extras import RealDictCursor
 from loguru import logger
+from psycopg2.extras import RealDictCursor
 
-from ..utils.config import get_settings
+from ..db import connection, vector_literal
 
 
 @dataclass
@@ -28,23 +27,12 @@ class PGChunk:
 
 class PGVectorStore:
     """
-    Minimal pgvector search wrapper.
+    Minimal pgvector search wrapper (connections come from src.db's pool).
     """
-
-    def __init__(self, db_url: str):
-        self.db_url = db_url
 
     @classmethod
     def from_settings(cls) -> "PGVectorStore":
-        settings = get_settings()
-        if not settings.supabase_db_url:
-            raise ValueError("SUPABASE_DB_URL is required for pgvector retrieval mode.")
-        return cls(settings.supabase_db_url)
-
-    @staticmethod
-    def _vector_literal(query_embedding) -> str:
-        # pgvector input format: [0.1,0.2,...]
-        return "[" + ",".join(str(float(x)) for x in query_embedding.tolist()) + "]"
+        return cls()
 
     def search(
         self,
@@ -57,7 +45,7 @@ class PGVectorStore:
         """
         filters = filters or {}
         jurisdiction = filters.get("jurisdiction")
-        vector_param = self._vector_literal(query_embedding)
+        vector_param = vector_literal(query_embedding.tolist())
 
         sql = """
             select
@@ -73,7 +61,7 @@ class PGVectorStore:
             limit %s;
         """
 
-        with psycopg2.connect(self.db_url) as conn:
+        with connection() as conn:
             with conn.cursor(cursor_factory=RealDictCursor) as cur:
                 cur.execute(
                     sql,

@@ -14,9 +14,11 @@ Design: Lightweight heuristics > expensive LLM calls for classification.
 
 import re
 from typing import Optional
+
 from loguru import logger
-from ..schemas.state import GraphState
+
 from ..schemas.query import QueryType
+from ..schemas.state import GraphState
 
 
 def classify_query_node(state: GraphState) -> GraphState:

@@ -8,8 +8,8 @@ Handles:
 - Vector store indexing
 """
 
+from .chunker import DocumentChunk, LegalChunker
 from .document_parser import DocumentParser, ParsedDocument
-from .chunker import LegalChunker, DocumentChunk
 from .embedder import EmbeddingGenerator
 from .pipeline import IngestionPipeline
 

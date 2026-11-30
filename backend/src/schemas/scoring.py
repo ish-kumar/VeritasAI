@@ -9,7 +9,8 @@ Why we need this:
 - System needs to decide when to refuse
 """
 
-from typing import List, Dict
+from typing import Dict, List
+
 from pydantic import BaseModel, Field
 
 

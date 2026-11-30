@@ -5,11 +5,11 @@ Routes:
 - POST /api/query - Submit a legal query and get response
 """
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 from typing import Optional
 
+from fastapi import APIRouter, HTTPException
 from loguru import logger
+from pydantic import BaseModel
 
 router = APIRouter()
 

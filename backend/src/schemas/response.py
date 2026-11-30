@@ -13,14 +13,15 @@ The user should see:
 This isn't just good UX - it's legal necessity.
 """
 
-from typing import List, Optional
 from enum import Enum
+from typing import List, Optional
+
 from pydantic import BaseModel, Field
 
 from .answer import Answer
 from .counter import CounterArgument
-from .verification import VerificationResult
 from .scoring import ConfidenceScore, RiskAssessment
+from .verification import VerificationResult
 
 
 class RefusalReason(str, Enum):

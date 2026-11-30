@@ -34,24 +34,16 @@ Design decisions:
 - Domain-tuned thresholds (legal-specific)
 """
 
-from typing import Dict, List, Optional
+from typing import Dict, Optional
+
 from loguru import logger
 
-# Handle both relative and absolute imports
-try:
-    from ..schemas.state import GraphState
-    from ..schemas.scoring import ConfidenceScore, RiskAssessment
-    from ..schemas.verification import VerificationResult
-    from ..schemas.counter import CounterArgument
-    from ..schemas.answer import Answer
-    from ..schemas.retrieval import RetrievalResult
-except ImportError:
-    from schemas.state import GraphState
-    from schemas.scoring import ConfidenceScore, RiskAssessment
-    from schemas.verification import VerificationResult
-    from schemas.counter import CounterArgument
-    from schemas.answer import Answer
-    from schemas.retrieval import RetrievalResult
+from ..schemas.answer import Answer
+from ..schemas.counter import CounterArgument
+from ..schemas.retrieval import RetrievalResult
+from ..schemas.scoring import ConfidenceScore, RiskAssessment
+from ..schemas.state import GraphState
+from ..schemas.verification import VerificationResult
 
 
 class ConfidenceRiskScorer:

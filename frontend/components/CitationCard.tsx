@@ -70,7 +70,7 @@ export function CitationCard({ citation, isValid = true, index }: CitationCardPr
       <div className="relative pl-4 mb-4">
         <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full" />
         <p className="text-sm italic leading-relaxed text-primary">
-          "{citation.quoted_text}"
+          &quot;{citation.quoted_text}&quot;
         </p>
       </div>
 

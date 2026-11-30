@@ -9,6 +9,7 @@ Design decision: Structured citations prevent hallucinations.
 """
 
 from typing import List
+
 from pydantic import BaseModel, Field
 
 

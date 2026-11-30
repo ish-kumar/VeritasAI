@@ -15,24 +15,23 @@ Why this exists:
 - Maintainability: Easy to swap providers
 """
 
-from typing import Type, TypeVar, Optional, Any
-from pydantic import BaseModel, ValidationError
-from loguru import logger
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type,
-)
+from typing import Optional, Type, TypeVar
 
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.output_parsers import JsonOutputParser
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
-from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import SystemMessage, HumanMessage
-from langchain_core.output_parsers import JsonOutputParser
+from loguru import logger
+from pydantic import BaseModel, ValidationError
+from tenacity import (
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 
 from .config import get_settings
-
 
 # Type variable for Pydantic models
 T = TypeVar('T', bound=BaseModel)
@@ -94,7 +93,11 @@ class LLMClient:
                     "GROQ_API_KEY not set in .env file. "
                     "Get your free key at: https://console.groq.com/keys"
                 )
+            # gpt-oss reasons before answering and the reasoning counts against max_tokens:
+            # at the default effort the counter agent often returned nothing.
+            effort = self.settings.llm_reasoning_effort or ("low" if model.startswith("openai/gpt-oss") else None)
             self._llm = ChatGroq(
+                **({"reasoning_effort": effort} if effort else {}),
                 api_key=self.settings.groq_api_key,
                 model_name=model,
                 temperature=temperature,
@@ -272,7 +275,7 @@ class LLMClient:
                                 raise
                         logger.info(f"Successfully parsed response as {response_model.__name__} after fixes")
                         return result
-                    except Exception as e2:
+                    except Exception:
                         logger.error(f"Failed to parse LLM output as {response_model.__name__}: {e}")
                         logger.debug(f"Raw output: {content[:500]}...")
                         raise ValueError(
@@ -284,7 +287,7 @@ class LLMClient:
                 try:
                     parser = JsonOutputParser()
                     return parser.parse(content)
-                except:
+                except Exception:
                     # If not JSON, return as text
                     return {"text": content}
         
